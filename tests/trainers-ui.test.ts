@@ -6,7 +6,9 @@ import { storage } from '../src/core/storage';
 vi.mock('../src/core/storage', () => ({
   storage: {
     getExerciseStates: vi.fn(() => []),
-    getSkills: vi.fn(() => [])
+    getSkills: vi.fn(() => []),
+    getProfile: vi.fn(() => ({ catalogDensity: 'comfortable' })),
+    setProfile: vi.fn()
   }
 }));
 

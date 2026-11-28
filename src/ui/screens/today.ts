@@ -34,13 +34,18 @@ import { questProgressBarHtml } from '../components/accessible-markup';
 import { assessRetention, describeProgramRetention } from '../../core/retention';
 import { explainTodayPlan, emptyPlanCopy, rerollTodayPlanSlot } from '../../core/today-plan';
 import { softReturnInstallCopy } from '../../core/reminders';
-import { enterStage } from '../../core/motion';
+import { enterStage, prefersReducedMotion } from '../../core/motion';
 import { renderContinuityHint, renderStreakChip } from '../components/habit-continuity';
 import { calendarDayKey, fokusWallHour, resolveFokusTimeZone } from '../../core/streak';
 import { quietNormsHintFromSessions, quietNormsHintDisclaimerRu } from '../../core/norms-hint';
 
 export function renderToday(container: HTMLElement) {
   const content = renderShell(container, { active: 'today' });
+  // #113: gate Today-screen entrance/celebration animations under reduced motion.
+  // Uses the shared helper (profile setting + prefers-reduced-motion media query).
+  const reduceMotion = prefersReducedMotion();
+  const fxEnter = reduceMotion ? '' : 'fx-enter';
+  const fxCelebrate = reduceMotion ? '' : 'fx-celebrate';
   const profile = storage.getProfile();
   const lvl = getLevelProgress(profile.xp || 0);
   const greetName = profile.displayName || (profile.name !== 'User' ? profile.name : '');
@@ -375,7 +380,7 @@ export function renderToday(container: HTMLElement) {
     `;
   } else if (unfinishedSession) {
     actionHtml = `
-      <div class="workout-card fx-enter coach-${spark.tone} ${skillClass}" role="region" aria-labelledby="cta-resume-title">
+      <div class="workout-card ${fxEnter} coach-${spark.tone} ${skillClass}" role="region" aria-labelledby="cta-resume-title">
         <div class="workout-kicker" aria-hidden="true">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px; vertical-align: text-bottom;"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
           ${L('Возвращение к сессии', 'Back to your session')}
@@ -398,7 +403,7 @@ export function renderToday(container: HTMLElement) {
     `;
   } else if (!navigator.onLine) {
     actionHtml = `
-      <div class="workout-card offline-card fx-enter" role="region" aria-labelledby="cta-offline-title" aria-live="polite" tabindex="-1" style="background: var(--surface-2); border-left: 4px solid var(--muted);">
+      <div class="workout-card offline-card ${fxEnter}" role="region" aria-labelledby="cta-offline-title" aria-live="polite" tabindex="-1" style="background: var(--surface-2); border-left: 4px solid var(--muted);">
         <div class="workout-kicker">${offlineCopy.kicker}</div>
         <h3 id="cta-offline-title">${offlineCopy.title}</h3>
         <p>${offlineCopy.body}</p>
@@ -407,12 +412,12 @@ export function renderToday(container: HTMLElement) {
     `;
   } else if (!profile.calibrated) {
     actionHtml = `
-      <div class="workout-card fx-enter coach-${spark.tone}" role="region" aria-label="${L('Старт калибровки', 'Start calibration')}">
+      <div class="workout-card ${fxEnter} coach-${spark.tone}" role="region" aria-label="${L('Старт калибровки', 'Start calibration')}">
         <div class="workout-kicker">${spark.title}</div>
         <h3>${L('Калибровка уровня', 'Level calibration')}</h3>
         <p class="workout-coach-insight">${spark.body}</p>
         ${spark.quietTip ? `<p class="coach-quiet-tip" style="margin-top: 12px; font-size: 13px; opacity: 0.85; color: var(--accent-ink); font-weight: 500;">${spark.quietTip}</p>` : ''}
-        <button id="btn-start" class="btn-primary" type="button" style="margin-top: 8px; width: 100%; display: flex; justify-content: space-between; align-items: center; padding-left: 20px; padding-right: 20px;">
+        <button id="btn-start" class="btn-primary pulse-cta" type="button" style="margin-top: 8px; width: 100%; display: flex; justify-content: space-between; align-items: center; padding-left: 20px; padding-right: 20px;">
           <span>${L('Пройти калибровку', 'Start calibration')}</span>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
         </button>
@@ -420,7 +425,7 @@ export function renderToday(container: HTMLElement) {
     `;
   } else if (playedToday) {
     actionHtml = `
-      <div class="workout-card done fx-celebrate coach-${spark.tone}" role="region" aria-label="${L('Тренировка выполнена', 'Workout done')}">
+      <div class="workout-card done ${fxCelebrate} coach-${spark.tone}" role="region" aria-label="${L('Тренировка выполнена', 'Workout done')}">
         <div class="workout-kicker">${spark.title}</div>
         <h3>${L('План выполнен', 'Plan done')}</h3>
         ${trendChipHtml}
@@ -431,7 +436,7 @@ export function renderToday(container: HTMLElement) {
     `;
   } else if (noPlanState) {
     actionHtml = `
-      <div class="workout-card done fx-enter" role="region" aria-label="Сессия недоступна" aria-live="polite">
+      <div class="workout-card done ${fxEnter}" role="region" aria-label="${L('Сессия недоступна', 'Session unavailable')}" aria-live="polite">
         <div class="workout-kicker">${noPlanCopy.kicker}</div>
         <h3>${noPlanCopy.title}</h3>
         <p>${noPlanCopy.body}</p>
@@ -443,7 +448,7 @@ export function renderToday(container: HTMLElement) {
       ? plan.focusDomains.map(d => domainLabel(d)).join(', ')
       : L('знакомые области', 'familiar areas');
     actionHtml = `
-      <div class="workout-card fx-enter coach-${spark.tone} ${skillClass}" role="region" aria-labelledby="cta-return-title">
+      <div class="workout-card ${fxEnter} coach-${spark.tone} ${skillClass}" role="region" aria-labelledby="cta-return-title">
         <div class="workout-kicker" aria-hidden="true">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px; vertical-align: text-bottom;"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
           ${spark.title}
@@ -457,7 +462,7 @@ export function renderToday(container: HTMLElement) {
         ${spark.quietTip ? `<p class="coach-quiet-tip" style="margin-bottom: 16px; font-size: 13px; opacity: 0.85; color: var(--accent-ink); font-weight: 500;">${spark.quietTip}</p>` : ''}
         <div class="workout-chips" role="list" aria-label="${L('Упражнения для мягкого старта', 'Exercises for an easy start')}" style="display: flex; flex-direction: column; gap: 8px;">${compositionHtml}</div>
         ${snoozeApplied ? `<p data-slot-snooze="1" style="margin-top: 12px; margin-bottom: 4px; font-size: 13px; opacity: 0.85; color: var(--text);">${L('Это упражнение вернётся завтра. Сегодняшний план от этого не ломается.', 'This exercise comes back tomorrow. Today’s plan still works.')}</p>` : ''}
-        <button id="btn-start" class="btn-primary" type="button" style="margin-top: 8px; width: 100%; display: flex; justify-content: space-between; align-items: center; padding-left: 20px; padding-right: 20px;">
+        <button id="btn-start" class="btn-primary pulse-cta" type="button" style="margin-top: 8px; width: 100%; display: flex; justify-content: space-between; align-items: center; padding-left: 20px; padding-right: 20px;">
           <span>${primaryCta()}</span>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
         </button>
@@ -467,7 +472,7 @@ export function renderToday(container: HTMLElement) {
     const rest = ritual?.snapshot?.gate?.active;
     const finalKicker = rest ? L('Сегодня легче', 'Lighter today') : sparkTitle;
     actionHtml = `
-      <div class="workout-card fx-enter ${rest ? 'rest-light' : ''} coach-${spark.tone} ${skillClass}" role="region" aria-labelledby="cta-today-title">
+      <div class="workout-card ${fxEnter} ${rest ? 'rest-light' : ''} coach-${spark.tone} ${skillClass}" role="region" aria-labelledby="cta-today-title">
         <div class="workout-kicker" aria-hidden="true">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px; vertical-align: text-bottom;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
           ${finalKicker}
@@ -483,7 +488,7 @@ export function renderToday(container: HTMLElement) {
         ${planExplain && planExplain.recoveryPath && planExplain.whyExercises && planExplain.whyExercises !== spark.body ? `<p class="plan-why" data-plan-source="${planExplain.source}" style="margin-bottom: 16px; font-size: 13px; opacity: 0.85;">${planExplain.whyExercises}</p>` : (spark.quietTip ? '' : '<div style="margin-bottom: 8px;"></div>')}
         <div class="workout-chips" role="list" aria-label="${L('Упражнения на сегодня', 'Today’s exercises')}" style="display: flex; flex-direction: column; gap: 8px;">${compositionHtml}</div>
         ${snoozeApplied ? `<p data-slot-snooze="1" style="margin-top: 12px; margin-bottom: 4px; font-size: 13px; opacity: 0.85; color: var(--text);">${L('Это упражнение вернётся завтра. Сегодняшний план от этого не ломается.', 'This exercise comes back tomorrow. Today’s plan still works.')}</p>` : ''}
-        <button id="btn-start" class="btn-primary" type="button" style="margin-top: 8px; width: 100%; display: flex; justify-content: space-between; align-items: center; padding-left: 20px; padding-right: 20px;">
+        <button id="btn-start" class="btn-primary pulse-cta" type="button" style="margin-top: 8px; width: 100%; display: flex; justify-content: space-between; align-items: center; padding-left: 20px; padding-right: 20px;">
           <span>${primaryCta()}</span>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
         </button>
@@ -581,7 +586,7 @@ export function renderToday(container: HTMLElement) {
     renderToday(container);
   });
   const workout = content.querySelector('.workout-card') as HTMLElement | null;
-  if (workout && !workout.classList.contains('fx-celebrate')) enterStage(workout);
+  if (workout && !workout.classList.contains('fx-celebrate') && !reduceMotion) enterStage(workout);
   
   const startBtn = content.querySelector('#btn-start') as HTMLElement | null;
   if (startBtn && !isLoading && !errorState) {

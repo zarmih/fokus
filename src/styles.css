@@ -3216,3 +3216,65 @@ html[data-motion="reduce"] .swings-hero.is-reset,
 .result-summary .result-observation { margin: 0 0 8px 0; line-height: 1.5; }
 .result-summary .result-next-step { margin: 0; font-weight: 600; color: var(--accent-ink, var(--text)); }
 .result-details > summary { cursor: pointer; padding: 12px 4px; font-weight: 600; color: var(--muted); list-style-position: inside; }
+
+/* ── Today primary CTA: soft pulse (#82) ── honours reduced motion via the app
+   setting and the OS preference; the glow uses the theme accent, so it stays
+   visible on the light theme. */
+@keyframes ctaPulse {
+  0% { box-shadow: 0 0 0 0 rgba(var(--ql-accent-rgb), 0.40); }
+  70% { box-shadow: 0 0 0 12px rgba(var(--ql-accent-rgb), 0); }
+  100% { box-shadow: 0 0 0 0 rgba(var(--ql-accent-rgb), 0); }
+}
+.pulse-cta { animation: ctaPulse 2s var(--ease-standard) infinite; }
+html[data-motion="reduce"] .pulse-cta,
+:root.reduce-motion .pulse-cta { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .pulse-cta { animation: none !important; }
+}
+
+/* ── Catalog card density switch (#99 / #111 / #119) ──
+   A single toggle flips .catalog-groups-container.is-dense; comfortable is the
+   default. Only layout/spacing changes — colours stay on theme tokens so the
+   light theme and contrast are untouched. */
+.catalog-density-toggle {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--text);
+  border-radius: 12px;
+  padding: 8px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform var(--motion-fast) var(--ease-standard), background var(--motion-fast) var(--ease-standard);
+}
+.catalog-density-toggle:hover { background: var(--surface); }
+.catalog-groups-container.is-dense .trainers-grid {
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+}
+.catalog-groups-container.is-dense .trainer-art-region { min-height: 88px; }
+.catalog-groups-container.is-dense .trainer-card { min-height: 104px; }
+.catalog-groups-container.is-dense .trainer-card-footer { padding: 8px 10px; gap: 2px; }
+.catalog-groups-container.is-dense .trainer-instruction { display: none; }
+.catalog-groups-container.is-dense .trainer-new-badge { top: 6px; right: 6px; }
+
+/* ── Catalog card polish (#119): subtle domain glow on hover/focus, kept
+   low-opacity so text contrast is preserved in both themes. ── */
+.trainer-card { position: relative; }
+.trainer-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at top right, var(--domain-color, rgba(var(--ql-accent-rgb), 0.12)) 0%, transparent 60%);
+  opacity: 0;
+  transition: opacity var(--motion-slow) ease;
+  pointer-events: none;
+}
+.trainer-card:hover::before,
+.trainer-card:focus-visible::before { opacity: 0.12; }
+.trainer-card.dom-attention { --domain-color: var(--dom-attention); }
+.trainer-card.dom-memory { --domain-color: var(--dom-memory); }
+.trainer-card.dom-speed { --domain-color: var(--dom-speed); }
+.trainer-card.dom-flexibility { --domain-color: var(--dom-flexibility); }
+.trainer-card.dom-logic { --domain-color: var(--dom-logic); }

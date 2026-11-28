@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest';
 
-vi.mock('../src/core/storage', () => ({ storage: { getExerciseStates: vi.fn(() => []), getSkills: vi.fn(() => []) } }));
+vi.mock('../src/core/storage', () => ({ storage: { getExerciseStates: vi.fn(() => []), getSkills: vi.fn(() => []), getProfile: vi.fn(() => ({ catalogDensity: 'comfortable' })), setProfile: vi.fn() } }));
 vi.mock('../src/ui/shell', () => ({
   renderShell: vi.fn((container: HTMLElement) => { const c = document.createElement('div'); container.appendChild(c); return c; })
 }));

@@ -181,14 +181,17 @@ export function renderTrainers(container: HTMLElement) {
   });
 
   content.innerHTML = `
-    <div class="today-head" style="margin-bottom: 24px;">
-      <h2 style="font-size: 28px; letter-spacing: -0.03em; margin-bottom: 8px; font-weight: 700;">${L('Каталог', 'Trainers')}</h2>
-      <p class="today-date" id="catalog-count-label" style="opacity: 0.7; font-size: 15px;" aria-live="polite">
-        ${L(
-          `Свободная практика — тренируйтесь без влияния на Fokus Index. Всего ${catalog.length} упражнений.`,
-          `Free practice — train without affecting Fokus Index. ${catalog.length} exercises total.`
-        )}
-      </p>
+    <div class="today-head" style="margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;">
+      <div>
+        <h2 style="font-size: 28px; letter-spacing: -0.03em; margin-bottom: 8px; font-weight: 700;">${L('Каталог', 'Trainers')}</h2>
+        <p class="today-date" id="catalog-count-label" style="opacity: 0.7; font-size: 15px;" aria-live="polite">
+          ${L(
+            `Свободная практика — тренируйтесь без влияния на Fokus Index. Всего ${catalog.length} упражнений.`,
+            `Free practice — train without affecting Fokus Index. ${catalog.length} exercises total.`
+          )}
+        </p>
+      </div>
+      <button type="button" id="catalog-density-toggle" class="catalog-density-toggle" aria-pressed="false" title="${L('Переключить плотность карточек', 'Toggle card density')}" aria-label="${L('Переключить плотность карточек', 'Toggle card density')}"></button>
     </div>
     
     <div style="margin-bottom: 24px; position: relative;">
@@ -200,7 +203,7 @@ export function renderTrainers(container: HTMLElement) {
       ${filterHtml}
     </div>
     
-    <div class="catalog-groups-container" aria-live="polite">
+    <div class="catalog-groups-container" id="catalog-groups-container" aria-live="polite">
       ${validDomains.length === 0 ? `
         <div style="padding: 48px 24px; text-align: center; background: var(--surface); border-radius: 20px; border: 1px solid var(--line);">
           <div style="font-size: 48px; margin-bottom: 16px; opacity: 0.5;">📭</div>
@@ -221,6 +224,32 @@ export function renderTrainers(container: HTMLElement) {
   const emptyState = content.querySelector('#catalog-empty-state') as HTMLElement;
   const clearSearchBtn = content.querySelector('#catalog-clear-search') as HTMLButtonElement;
   let activeDom = 'all';
+
+  // #99: catalog card density (comfortable | compact), persisted like other UI prefs.
+  const densityBtn = content.querySelector('#catalog-density-toggle') as HTMLButtonElement | null;
+  const groupsContainer = content.querySelector('#catalog-groups-container') as HTMLElement | null;
+  const DENSITY_ICON_COMFORTABLE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>';
+  const DENSITY_ICON_COMPACT = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>';
+  let isDense = storage.getProfile().catalogDensity === 'compact';
+
+  const applyDensity = () => {
+    if (groupsContainer) groupsContainer.classList.toggle('is-dense', isDense);
+    if (densityBtn) {
+      densityBtn.setAttribute('aria-pressed', isDense ? 'true' : 'false');
+      densityBtn.innerHTML = isDense ? DENSITY_ICON_COMPACT : DENSITY_ICON_COMFORTABLE;
+    }
+  };
+  if (densityBtn) {
+    bindPressPhysics(densityBtn);
+    densityBtn.addEventListener('click', () => {
+      isDense = !isDense;
+      const p = storage.getProfile();
+      p.catalogDensity = isDense ? 'compact' : 'comfortable';
+      storage.setProfile(p);
+      applyDensity();
+    });
+  }
+  applyDensity();
 
   function updateVisibility() {
     const query = (searchInput?.value || '').toLowerCase().trim();

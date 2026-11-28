@@ -65,6 +65,8 @@ export interface Profile {
   /** Optional Vibration API hooks. Default true when omitted. */
   hapticsOn?: boolean;
   reducedMotion?: boolean;
+  /** Catalog card density. 'compact' = denser grid; default/undefined = comfortable. */
+  catalogDensity?: 'comfortable' | 'compact';
   language?: string;
   achievements?: string[];
   shieldCharges?: number;
