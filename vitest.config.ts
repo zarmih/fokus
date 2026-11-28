@@ -6,11 +6,7 @@ export default defineConfig({
     setupFiles: ['./tests/setup.ts'],
     testTimeout: 20000,
     teardownTimeout: 30000,
-    poolOptions: {
-      forks: {
-        maxForks: 4
-      }
-    },
+    maxWorkers: 4,
     exclude: ['**/node_modules/**', '**/dist/**', 'e2e/**', '**/._*']
   }
 });

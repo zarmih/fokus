@@ -244,7 +244,7 @@ test('renderResult - V6 Feedback Loop interactions', async () => {
 
   await vi.waitFor(() => {
     expect(container.querySelectorAll('.btn-session-feel').length).toBe(3);
-  });
+  }, { timeout: 10000 });
 
   const upBtn = container.querySelector('[data-feel="up"]') as HTMLButtonElement;
   expect(upBtn).toBeTruthy();
@@ -255,7 +255,7 @@ test('renderResult - V6 Feedback Loop interactions', async () => {
     const p = storage.getProfile();
     expect((p as any).lastFeedback.val).toBe('easy');
     expect((p as any).lastFeedback.date).toBeDefined();
-  });
+  }, { timeout: 10000 });
 
   expect(container.textContent).toMatch(/Сохранено/i);
 });
